@@ -3,10 +3,12 @@
 import argparse
 import sys
 
+from depviz.ascii_tree import render_tree
 from depviz.config import load_config, ConfigError
 from depviz.graph import build_graph, GraphError
 from depviz.loader_order import loading_order, OrderError
 from depviz.npm_client import NpmClient, NpmError
+from depviz.visualization import build_plantuml, render_svg
 
 
 def _load_graph(cfg):
@@ -64,6 +66,9 @@ def main() -> None:
         for cycle in graph.cycles:
             print("  " + " -> ".join(cycle))
 
+    if cfg.ascii_tree:
+        print(render_tree(graph.edges, cfg.package))
+
     if args.order:
         try:
             order = loading_order(graph.edges, cfg.package)
@@ -72,3 +77,10 @@ def main() -> None:
                 print(f"  {pkg}")
         except OrderError as exc:
             print(f"Order error: {exc}", file=sys.stderr)
+
+    puml = build_plantuml(graph.edges, cfg.package)
+    ok = render_svg(puml, cfg.output_file)
+    if ok:
+        print(f"SVG saved: {cfg.output_file}")
+    else:
+        print(f"PlantUML saved: {cfg.output_file.replace('.svg', '.puml')}")

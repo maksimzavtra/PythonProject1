@@ -1,7 +1,7 @@
 # Dependency Visualizer
 
 ## Описание
-Инструмент строит граф зависимостей npm-пакета без использования npm и сторонних библиотек.
+Инструмент строит граф зависимостей npm-пакета.
 
 ## Настройки (config.ini)
 - package — имя пакета.
@@ -14,7 +14,6 @@
 
 ## Запуск
 `./run.sh --config config.ini`
-`./run.sh --config config.ini --show-deps`
 `./run.sh --config config.ini --order`
 
 ## Тесты
