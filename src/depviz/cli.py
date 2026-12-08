@@ -5,6 +5,7 @@ import sys
 
 from depviz.config import load_config, ConfigError
 from depviz.graph import build_graph, GraphError
+from depviz.loader_order import loading_order, OrderError
 from depviz.npm_client import NpmClient, NpmError
 
 
@@ -38,6 +39,7 @@ def main() -> None:
     """Run CLI."""
     parser = argparse.ArgumentParser(description="Dependency visualizer")
     parser.add_argument("-c", "--config", default="config.ini")
+    parser.add_argument("--order", action="store_true")
     args = parser.parse_args()
 
     try:
@@ -57,8 +59,16 @@ def main() -> None:
         print(f"Graph error: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Graph built. Nodes: {len(graph.edges)}")
     if graph.cycles:
         print("Cycles detected:")
         for cycle in graph.cycles:
             print("  " + " -> ".join(cycle))
+
+    if args.order:
+        try:
+            order = loading_order(graph.edges, cfg.package)
+            print("Loading order:")
+            for pkg in order:
+                print(f"  {pkg}")
+        except OrderError as exc:
+            print(f"Order error: {exc}", file=sys.stderr)
