@@ -4,14 +4,40 @@ import argparse
 import sys
 
 from depviz.config import load_config, ConfigError
+from depviz.graph import build_graph, GraphError
 from depviz.npm_client import NpmClient, NpmError
+
+
+def _load_graph(cfg):
+    if cfg.test_mode:
+        def get_deps(name):
+            res = []
+            with open(cfg.repo_url, encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line or ":" not in line:
+                        continue
+                    pkg, deps = line.split(":", 1)
+                    if pkg.strip() == name:
+                        res = deps.split()
+            return res
+    else:
+        client = NpmClient(cfg.repo_url)
+        def get_deps(name):
+            return client.direct_dependencies(name)
+
+    return build_graph(
+        root=cfg.package,
+        get_deps=get_deps,
+        max_depth=cfg.max_depth,
+        exclude_substring=cfg.filter_substring,
+    )
 
 
 def main() -> None:
     """Run CLI."""
     parser = argparse.ArgumentParser(description="Dependency visualizer")
     parser.add_argument("-c", "--config", default="config.ini")
-    parser.add_argument("--show-deps", action="store_true")
     args = parser.parse_args()
 
     try:
@@ -25,13 +51,14 @@ def main() -> None:
         print(f"{k} = {v}")
     print("=====================")
 
-    if args.show_deps and not cfg.test_mode:
-        client = NpmClient(cfg.repo_url)
-        try:
-            deps = client.direct_dependencies(cfg.package)
-            print("Direct dependencies:")
-            for dep in deps:
-                print(f"  {dep}")
-        except NpmError as exc:
-            print(f"NPM error: {exc}", file=sys.stderr)
-            sys.exit(1)
+    try:
+        graph = _load_graph(cfg)
+    except (NpmError, GraphError) as exc:
+        print(f"Graph error: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Graph built. Nodes: {len(graph.edges)}")
+    if graph.cycles:
+        print("Cycles detected:")
+        for cycle in graph.cycles:
+            print("  " + " -> ".join(cycle))
