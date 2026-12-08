@@ -78,6 +78,9 @@ def build_graph(
         while queue:
             node = queue.popleft()
             graph.add_node(node)
+            # Если мы уже на максимальной глубине, не ищем дальше
+            if depth == max_depth:
+                continue
             try:
                 deps = get_deps(node)
             except NpmError as exc:
