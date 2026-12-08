@@ -13,9 +13,14 @@ from depviz.visualization import build_plantuml, render_svg
 
 def _load_graph(cfg):
     if cfg.test_mode:
+        from pathlib import Path
+        # Ищем файл относительно корня проекта
+        base_dir = Path(__file__).resolve().parent.parent.parent
+        file_path = base_dir / cfg.repo_url
+
         def get_deps(name):
             res = []
-            with open(cfg.repo_url, encoding="utf-8") as fh:
+            with open(file_path, encoding="utf-8") as fh:
                 for line in fh:
                     line = line.strip()
                     if not line or ":" not in line:
@@ -26,6 +31,7 @@ def _load_graph(cfg):
             return res
     else:
         client = NpmClient(cfg.repo_url)
+
         def get_deps(name):
             return client.direct_dependencies(name)
 
